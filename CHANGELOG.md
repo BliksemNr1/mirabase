@@ -28,6 +28,7 @@ Template for each release. Keep the headings in this order and leave out the emp
 - Go SDK: `Entries.Diff` and `Files.Diff` compare two versions of a file (`VersionDiff`).
 - Examples: `examples/subagent-handoff` uses hooks and one script with no dependencies to save Claude Code and Codex subagent reports in one Space and pass them to the next subagent. `examples/langgraph-to-openai-agents` hands work from a LangGraph agent to an OpenAI Agents SDK agent and sends the plan back when the research it was based on changes. Neither needs an engine or a key to try.
 - MCP: a Zed host guide and a `settings.json` fragment under `integrations/mcp/hosts/zed/`. Zed does not expand environment variables in headers, so the guide keeps the key in your own Zed settings, never in a project's `.zed/settings.json`.
+- `mirabase-migrate pull openwebui`: a separate, read-only command that saves the memories and the files of your own knowledge bases from an Open WebUI instance to a folder, with your API key from `OPENWEBUI_API_KEY`. `mirabase-migrate` does not import that folder yet.
 
 ### Changed
 

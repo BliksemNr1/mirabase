@@ -34,7 +34,8 @@ self-hosted engine, also set `MIRABASE_API_URL` (or pass `--api-url`). Name the 
 
 Import reads files you already have. It never contacts the other service and needs none of its credentials.
 `pull mem0` is a separate, read-only command that uses your own Mem0 key from `MEM0_API_KEY` to save the full list
-to a file first.
+to a file first. `pull openwebui` does the same for
+[the memories and knowledge files of an Open WebUI account](#save-memories-and-knowledge-files-from-open-webui).
 
 | Source | How to get your data out | What Mirabase keeps |
 | --- | --- | --- |
@@ -58,6 +59,30 @@ to a file first.
 ChatGPT and Claude exports are read by their structure: a record of a shape the reader does not know is counted under
 Left out in the plan, never guessed. Account files (`user.json`, `users.json`, `login_history.json` and the like) are
 never opened.
+
+### Save memories and knowledge files from Open WebUI
+
+Open WebUI has no export for memories or knowledge bases. `pull openwebui` saves them from your own instance to a new
+folder. It only reads. Create an API key in Open WebUI (an administrator may have to turn API keys on
+first) and give it in `OPENWEBUI_API_KEY`:
+
+```sh
+OPENWEBUI_API_KEY=… npx @mirabase/migrate pull openwebui --source-url http://localhost:3000 --out openwebui
+```
+
+| In the folder | What it holds |
+| --- | --- |
+| `openwebui.json` | The Open WebUI version, and each knowledge base and file with its id, dates and saved path |
+| `memories.json` | Your memories with their ids and dates, except those kept in a chat folder |
+| `files/<knowledge base>/` | Each file as it was uploaded |
+| `text/<knowledge base>/` | The text Open WebUI holds for a file, when it differs from the file: the text of a PDF, or a note edited in Open WebUI |
+
+Only the knowledge bases you made are saved; those of other people that your account can open are counted and left
+out, and so are knowledge bases kept in another system. When memories are turned off, that is said and the files are
+still saved. The folder appears only when everything was read. The key is sent to `--source-url` only, and never
+printed or saved. Tested with Open WebUI 0.14.3 and 0.6.15.
+
+The folder is yours to keep or search. `mirabase-migrate` does not import it yet.
 
 ## Where things go
 
@@ -196,6 +221,7 @@ mirabase-migrate [<source>] <path>... [--apply | --dry-run] [--yes]
     [--state <file>] [--api-url <url>] [--no-redact-secrets] [--no-provenance] [--no-verify]
     [--include-history] [--facts] [--bank <id>] [--owner-from-tag <prefix>] [--show <n>] [--json] [-v | --version]
 mirabase-migrate pull mem0 --out <file.jsonl> [--source-url <url>]
+mirabase-migrate pull openwebui --out <folder> --source-url <url>
 mirabase-migrate undo --state <file> [--apply]
 mirabase-migrate agents [--text] [--count] [--json] [--decisions <file.json>] [--space <id>] [--apply] [--api-url <url>]
 mirabase-migrate agents undo [--space <id>] [--apply] [--json] [--api-url <url>]
@@ -574,9 +600,9 @@ const state = StateLog.open("thread.json.mirabase-import.state", {
 await applyPlan(new Mirabase({ maxRetries: 5 }), plan, { state, verify: true });
 ```
 
-`detectSource`, `planInputs`, a planner per source (`planMem0`, `planZep`, …), `applyPlan`, `undoImport` and
-`pullMem0` are exported. `agents` holds the parts of the import from this computer: `scan`, `review`, `settle`,
-`toPlan`, `runImport`, `undoLast` and `findSpace`.
+`detectSource`, `planInputs`, a planner per source (`planMem0`, `planZep`, …), `applyPlan`, `undoImport`,
+`pullMem0` and `pullOpenwebui` are exported. `agents` holds the parts of the import from this computer: `scan`,
+`review`, `settle`, `toPlan`, `runImport`, `undoLast` and `findSpace`.
 
 ## From this checkout
 
@@ -588,3 +614,4 @@ pnpm --dir integrations --filter @mirabase/migrate test
 
 Every source has fixtures in its export's shape, filled with made-up data so no personal data is in the repository.
 The tests run `--apply`, re-runs, rate limits, undo and `pull mem0` against a local API.
+`pull openwebui` is tested against the answers of Open WebUI 0.14.3 and 0.6.15.
