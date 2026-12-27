@@ -65,7 +65,8 @@ export { looksLikeCredential } from "./secrets.js";
 export { plural, SOURCE_LABELS, skipLabel } from "./labels.js";
 export { HINDSIGHT_SCHEMA_VERSION, type HindsightArchive, type HindsightOptions, readHindsightArchive } from "./sources/hindsight.js";
 export { type PullMem0Options, type PullMem0Result, pullMem0 } from "./pull/mem0.js";
-export { fetchJson, PullError } from "./pull/http.js";
+export { type PullOpenwebuiOptions, type PullOpenwebuiResult, pullOpenwebui } from "./pull/openwebui.js";
+export { fetchBytes, fetchJson, PullError } from "./pull/http.js";
 export { ZIP_LIMITS, type ZipLimits } from "./zip.js";
 export {
   planChatgpt,
