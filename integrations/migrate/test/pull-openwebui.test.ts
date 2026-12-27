@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, test } from "vitest";
 
-import { detectAll, detectSource, expandInputs, placementProblem, type Plan, planInputs, provenance, pullOpenwebui } from "../src/index.js";
+import { applyPlan, detectAll, detectSource, expandInputs, placementProblem, type Plan, planInputs, provenance, pullOpenwebui, type Target } from "../src/index.js";
 import { folderZip } from "./zip-fixture.js";
 
 const KEY = "sk-test-00000000000000000000000000000000";
@@ -277,13 +277,35 @@ describe("import of a pulled folder", () => {
     expect(placementProblem(together, {})).toBeUndefined();
   });
 
-  test("the same file of two accounts, imported in separate runs, has a write key for each", async () => {
-    const nora = await pull(current());
-    const omar = await pull(JSON.parse(JSON.stringify({ ...current(), "/api/v1/files/f3/content": "Floor plan in words" }).replaceAll(ME, "omar")) as Record<string, unknown>, join(dir, "omar"));
-    const keyAt = (plan: Plan, end: string) => plan.items.find((item) => item.type === "file" && item.path.endsWith(end))?.key;
-    expect(keyAt(nora, "/House-notes/tiles.md")).toMatch(/^migrate-openwebui-/u);
-    expect(keyAt(omar, "/House-notes/tiles.md")).toMatch(/^migrate-openwebui-/u);
-    expect(keyAt(omar, "/House-notes/tiles.md")).not.toBe(keyAt(nora, "/House-notes/tiles.md"));
+  test("two accounts with files of one name get the same names and write keys in one run as in separate runs", async () => {
+    // As with two real accounts: the same knowledge base and file names, other ids, and one text that differs.
+    const other = JSON.parse(JSON.stringify({ ...current(), "/api/v1/files/f3/content": "Floor plan in words", "/api/v1/files/f1/content": "# Tiles\n\nOmar's own.\n", "/api/v1/files/f1/data/content": { content: "# Tiles\n\nOmar's own." } }).replaceAll(ME, "omar").replace(/\b([fkm])([1-4])\b/gu, "$1$2-omar")) as Record<string, unknown>;
+    await pull(current());
+    await pull(other, join(dir, "omar"));
+    /** Every file write of the runs, each a list of folders: the Space, the path, the text and the options with the key. */
+    const writes = async (runs: readonly string[][]) => {
+      const written: unknown[][] = [];
+      const at = (space: string): Target => ({
+        memories: { create: async () => ({}) },
+        entries: { ingest: async () => ({}) },
+        conversations: { add: async () => ({}) },
+        files: { write: async (...args) => written.push([space, ...args]) },
+        space: at,
+        spaceFor: async (id) => at(id),
+      });
+      for (const run of runs) await applyPlan(at("default"), planInputs("openwebui", expandInputs(run), { spacePerOwner: true }), { spacePerOwner: true });
+      return written.sort((left, right) => (JSON.stringify(left) < JSON.stringify(right) ? -1 : 1));
+    };
+    const together = await writes([[out, join(dir, "omar")]]);
+    expect(together).toEqual(await writes([[out], [join(dir, "omar")]]));
+    const tiles = together.filter(([, path]) => path === "/imports/openwebui/House-notes/tiles.md");
+    expect(tiles.map(([space, , body]) => [space, body])).toEqual([[ME, "# Tiles\n\nMatt porcelain.\n"], ["omar", "# Tiles\n\nOmar's own.\n"]]);
+    expect(new Set(together.map(([, , , options]) => (options as { idempotencyKey: string }).idempotencyKey)).size).toBe(together.length);
+
+    // In one Space the second file would replace the first, so there it gets a name of its own.
+    const paths = Object.keys(filesOf(planInputs("openwebui", expandInputs([out, join(dir, "omar")]))));
+    expect(new Set(paths).size).toBe(together.length);
+    expect(paths).toContainEqual(expect.stringMatching(/\/House-notes\/tiles-[0-9a-f]{8}\.md$/u));
   });
 
   test("is recognised as a folder and as a ZIP archive of it, whatever the user's files are called", async () => {

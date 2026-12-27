@@ -349,18 +349,18 @@ export function planOpenwebuiFolder(bundle: Bundle): Plan {
       // The account that made the knowledge base: others may have added files to it.
       const owner = text(base.user_id);
       const path = `/imports/openwebui/${folder}/${directory === "" ? "" : `${directory}/`}${fileSegment(name)}${content.extracted ? ".txt" : ""}`;
-      items.push({
-        ...fileItem("openwebui", path, content.body, {
+      items.push(
+        fileItem("openwebui", path, content.body, {
           owner,
           sourceId: text(file.id),
           occurredAt: created,
           meta: compact({ source_kind: "knowledge_file", source_knowledge_base: title, source_created_at: created, source_updated_at: instant(file.updated_at) }),
         }),
-        // Accounts imported one after the other can have the same file at the same path, each in a Space of its own.
-        key: identityKey("openwebui", "file", `${owner ?? ""}\u0000${path}`),
-      });
+      );
     }
   }
   skipped.add("file_not_listed", all.filter((name) => name.startsWith(root) && !known.has(name) && !/(?:^|\/)(?:\.[^/]*|thumbs\.db|desktop\.ini)$/iu.test(name)).length);
-  return finish("openwebui", items, skipped, []);
+  const plan = finish("openwebui", items, skipped, []);
+  // Accounts imported one after the other can have the same file at the same path, each in a Space of its own.
+  return { ...plan, items: plan.items.map((item) => (item.type === "file" ? { ...item, key: identityKey("openwebui", "file", `${item.owner ?? ""}\u0000${item.path}`) } : item)) };
 }

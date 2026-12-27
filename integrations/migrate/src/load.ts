@@ -33,6 +33,8 @@ export interface LoadOptions {
   readonly agentName?: string | undefined;
   /** `--owner`: Graphiti facts that name no group (and whose file name gives none) are filed under this group. */
   readonly owner?: string | undefined;
+  /** `--space-per-user`, as for `applyPlan`: two users' files at one path keep their names, as each goes to a Space of its own. */
+  readonly spacePerOwner?: boolean | undefined;
   readonly now?: Date | undefined;
 }
 
@@ -172,7 +174,7 @@ export function planInputs(source: Source, inputs: readonly Input[], options: Lo
     // Read together, so pages of one thread saved in several files become one conversation.
     plans = [planZepFiles(roots.map((root, index) => ({ root, name: stem((inputs[index] as Input).path), path: (inputs[index] as Input).path })), { flavour: source, owners, includeHistory: options.includeHistory, owner: options.owner })];
   } else plans = inputs.map((input) => named(input.path, () => planOne(source, input, options)));
-  const merged = mergePlans(plans);
+  const merged = mergePlans(plans, { spacePerOwner: options.spacePerOwner });
   const notes = pageNotes(merged.pages ?? []);
   return notes.length === 0 ? merged : { ...merged, notes: [...merged.notes, ...notes] };
 }

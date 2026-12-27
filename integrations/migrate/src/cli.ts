@@ -567,6 +567,8 @@ async function main(args: readonly string[]): Promise<number> {
       includeHistory: switches.has("--include-history"),
       agentName: values.get("--name"),
       owner: values.get("--owner"),
+      // With --owner everything goes to one user, whoever the export names.
+      spacePerOwner: switches.has("--space-per-user") && !values.has("--owner"),
     },
     named,
   );
