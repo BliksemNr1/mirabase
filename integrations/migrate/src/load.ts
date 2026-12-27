@@ -15,7 +15,7 @@ import { planLanggraph } from "./sources/langgraph.js";
 import { lettaAgents, planLetta, planLettaFolder } from "./sources/letta.js";
 import { planMem0 } from "./sources/mem0.js";
 import { planMemos, planMemosFolder } from "./sources/memos.js";
-import { planOpenwebui } from "./sources/openwebui.js";
+import { planOpenwebui, planOpenwebuiFolder } from "./sources/openwebui.js";
 import { planSupermemory } from "./sources/supermemory.js";
 import { planZepFiles, zepOwnerMap } from "./sources/zep.js";
 import { readFileSync } from "node:fs";
@@ -37,7 +37,7 @@ export interface LoadOptions {
 }
 
 /** Sources that read folders (and archives) as well as files. */
-export const FOLDER_SOURCES = new Set<Source>(["letta", "chatgpt", "claude", "claude-code", "memos", "generic", "cognee", "markdown"]);
+export const FOLDER_SOURCES = new Set<Source>(["letta", "chatgpt", "claude", "claude-code", "openwebui", "memos", "generic", "cognee", "markdown"]);
 
 function named<T>(file: string, read: () => T): T {
   try {
@@ -144,8 +144,7 @@ function planOne(source: Source, input: Input, options: LoadOptions): Plan {
       return planClaude(readExport(input.path));
     }
     case "openwebui":
-      refuseFolder(source, input);
-      return planOpenwebui(readExport(input.path));
+      return input.kind === "file" ? planOpenwebui(readExport(input.path)) : withBundle(input, planOpenwebuiFolder);
     case "memos":
       return input.kind === "file" ? planMemos(readExport(input.path)) : withBundle(input, planMemosFolder);
     case "markdown":
