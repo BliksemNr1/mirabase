@@ -43,7 +43,7 @@ func newExampleServer() *httptest.Server {
 // Without options, the client reads MIRABASE_API_KEY, and MIRABASE_API_URL when it is set. An option wins over the
 // environment.
 func ExampleNewClient() {
-	mb, err := mirabase.NewClient(mirabase.WithBaseURL("http://localhost:4379"))
+	mb, err := mirabase.NewClient(mirabase.WithBaseURL("http://127.0.0.1:4010"))
 	if errors.Is(err, mirabase.ErrConfig) {
 		log.Fatal("set MIRABASE_API_KEY: ", err)
 	}
@@ -102,7 +102,8 @@ func ExampleClient_Search() {
 	// 0.92 /notes/plan.md: We ship on Friday.
 }
 
-// Remember stores a sentence, and Recall returns context that is ready for a system prompt.
+// Remember stores a sentence, and Recall returns context that is ready for a system prompt. The passage here comes from
+// a file, so its citation has a path. A remembered sentence has none.
 func ExampleClient_Recall() {
 	ctx := context.Background()
 	server := newExampleServer() // a stand-in; leave out both options below to use your own server and key
