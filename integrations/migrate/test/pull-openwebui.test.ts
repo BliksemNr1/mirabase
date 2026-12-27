@@ -149,6 +149,15 @@ describe("pull openwebui", () => {
     expect(readdirSync(dir)).toEqual([]);
   });
 
+  test("a list that repeats the same page for ever ends, and is reported as short", async () => {
+    // Only pages 1 to 9 are answered, so that without the end this test fails instead of hanging.
+    const repeated = page([file("f1", "tiles.md"), file("f2", "Tiles.md", "old/2025")], 3);
+    const { fetch, seen } = fake(current(), (path) => (/^\/api\/v1\/knowledge\/k1\/files\?page=\d$/u.test(path) ? new Response(JSON.stringify(repeated)) : undefined));
+    await expect(pullOpenwebui({ key: KEY, out, sourceUrl: URL_, fetch, sleep })).rejects.toThrow(/House \/ notes: read 2 of 3/u);
+    expect(seen.filter((path) => path.startsWith("/api/v1/knowledge/k1/files"))).toHaveLength(2);
+    expect(readdirSync(dir)).toEqual([]);
+  });
+
   test("a download that is cut off is tried again", async () => {
     const cut = () => new Response(new ReadableStream({ start: (controller) => controller.error(new Error("terminated")) }));
     const { fetch, seen } = fake(current(), (path, attempt) => (path === "/api/v1/files/f3/content" && attempt === 1 ? cut() : undefined));

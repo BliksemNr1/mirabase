@@ -128,8 +128,10 @@ export async function pullOpenwebui(options: PullOpenwebuiOptions): Promise<Pull
       const page = await json(`${path}${path.includes("?") ? "&" : "?"}page=${String(number)}`);
       if (!isObject(page) || !Array.isArray(page.items) || typeof page.total !== "number") throw new PullError(`${what}: Open WebUI ${version} answered with a list of a shape this command does not know.`);
       total = page.total;
+      const before = rows.size;
       for (const row of page.items) if (isObject(row) && typeof row.id === "string") rows.set(row.id, row);
-      if (page.items.length === 0 || rows.size >= total) break;
+      // A page with nothing new also ends the list: a server or proxy that ignores `page` would repeat it for ever.
+      if (rows.size === before || rows.size >= total) break;
     }
     if (rows.size !== total) throw new PullError(`${what}: read ${String(rows.size)} of ${String(total)}. The list may have changed meanwhile; run the command again.`);
     return [...rows.values()];
